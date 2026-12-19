@@ -49,5 +49,6 @@ Tested by hand on a Vortex, on an llj503 card converted with these same steps:
 - RetroArch upright (llj503's own build)
 - Sleep and wake
 - Stick LEDs, including breathing, and the trimmed JOYSTICK LED menu
+- FN key (BTN_MODE on GPIO4_B1)
 
 The image built by these scripts has not been booted yet.
