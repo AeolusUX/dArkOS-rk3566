@@ -1,0 +1,110 @@
+name: Build RetroArch for the Vortex
+
+# RetroArch 1.22.2 with the RK3562 RG52 Mini patch set (mamaich), but turned
+# for the QRD Vortex F5 panel. mamaich's retroarch-patch-0000 sets the go2
+# display to GO2_ROTATION_DEGREES_90 for the RG52 Mini. On the Vortex that
+# comes out upside down, so this build puts it back to 270 (the upstream OGA
+# value) and leaves out patch 0016, which turns the oga driver the same way.
+# The 64-bit binary is uploaded as the retroarch-vortex artifact.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [vortex]
+    paths:
+      - .github/workflows/build-retroarch-vortex.yml
+
+permissions:
+  contents: read
+
+env:
+  RETROARCH_TAG: v1.22.2
+  CORE_BUILDS_REPO: mamaich/rk3566_core_builds
+  CORE_BUILDS_COMMIT: 3fc0c7a5701ce1bebd791822069c2e60150db78f
+  DARKOS_REPO: mamaich/dArkOS_rg52mini
+  DARKOS_COMMIT: 72a524cc35abe1eb846e95c7a1156c0ac9063201
+  LIBRGA_REPO: airockchip/librga
+  LIBRGA_COMMIT: 2b32edcb97b601b25683e2941d888c8515da6d55
+
+jobs:
+  retroarch64:
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential pkg-config patch file \
+            libasound2-dev libfreetype-dev libudev-dev libdrm-dev libgbm-dev \
+            libegl-dev libgles-dev libvulkan-dev zlib1g-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev \
+            libswresample-dev
+
+      - name: Install librga
+        run: |
+          git clone --filter=blob:none https://github.com/${LIBRGA_REPO}.git /tmp/librga
+          git -C /tmp/librga checkout -q "${LIBRGA_COMMIT}"
+          mkdir -p /usr/local/include/rga
+          cp /tmp/librga/include/*.h /usr/local/include/rga/
+          cp /tmp/librga/libs/Linux/gcc-aarch64/librga.so /usr/lib/aarch64-linux-gnu/
+          ldconfig
+
+      - name: Gather patches
+        run: |
+          set -e
+          git clone --filter=blob:none https://github.com/${CORE_BUILDS_REPO}.git cb
+          git -C cb checkout -q "${CORE_BUILDS_COMMIT}"
+          git clone --filter=blob:none https://github.com/${DARKOS_REPO}.git darkos
+          git -C darkos checkout -q "${DARKOS_COMMIT}"
+          mkdir patches
+          cp cb/patches/retroarch-patch-*.patch patches/
+          cp darkos/retroarch-patches/retroarch-patch-*.patch patches/
+          # Vortex: no RGA "norotation" build, and no oga 180-degree turn.
+          rm -f patches/retroarch-patch-0008-norotation-rga.patch
+          rm -f patches/retroarch-patch-0016-rk3562-oga-rotation-90.patch
+          # Vortex panel: 270 degrees, not the RG52 Mini's 90.
+          grep -q '^+.*GO2_ROTATION_DEGREES_90, 2);' patches/retroarch-patch-0000-rk3562-rotation-90.patch
+          sed -i 's/^\(+.*\)GO2_ROTATION_DEGREES_90, 2);/\1GO2_ROTATION_DEGREES_270, 2);/' \
+            patches/retroarch-patch-0000-rk3562-rotation-90.patch
+          ls patches
+
+      - name: Patch RetroArch
+        run: |
+          set -e
+          git clone --filter=blob:none https://github.com/libretro/RetroArch.git retroarch
+          git -C retroarch checkout -q "${RETROARCH_TAG}"
+          cd retroarch
+          for p in $(ls ../patches/retroarch-patch-*.patch | sort); do
+            echo "== $(basename "$p")"
+            patch -Np1 < "$p"
+          done
+          grep -n 'GO2_ROTATION_DEGREES_' gfx/drivers_context/drm_go2_ctx.c
+
+      - name: Build
+        working-directory: retroarch
+        run: |
+          set -e
+          CFLAGS="-Ofast -march=armv8-a -mtune=cortex-a53 -fomit-frame-pointer -DNDEBUG -DUDEV_TOUCH_SUPPORT" \
+          ./configure \
+            --disable-caca --disable-mali_fbdev --disable-opengl --disable-opengl_core \
+            --disable-opengl1 --disable-qt --disable-sdl --disable-vg --disable-wayland \
+            --disable-x11 --disable-jack --disable-pulse --disable-pipewire --disable-xrandr \
+            --disable-winrawinput --disable-gdi --disable-d3d10 --disable-d3d11 --disable-d3d12 \
+            --disable-microphone \
+            --enable-alsa --enable-egl --enable-freetype --enable-kms --enable-networking \
+            --enable-odroidgo2 --enable-opengles --enable-opengles3 --enable-opengles3_1 \
+            --enable-opengles3_2 --enable-ozone --enable-udev --enable-vulkan \
+            --enable-vulkan_display --enable-wifi
+          make -j"$(nproc)"
+          strip retroarch
+          ./retroarch --version | head -3 || true
+          file retroarch
+          mkdir -p ../out
+          cp retroarch ../out/retroarch
+          sha256sum ../out/retroarch | tee ../out/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retroarch-vortex
+          path: out/
