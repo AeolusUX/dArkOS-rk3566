@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Download and extract the upstream dArkOS RK2023 base image.
+# Download and extract an upstream dArkOS base image.
+# Usage: download-base.sh [image-basename]   (default: BASE_IMAGE_BASENAME)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,11 +8,13 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # shellcheck source=config.env
 source "${REPO_ROOT}/config.env"
 
+IMAGE_BASENAME="${1:-${BASE_IMAGE_BASENAME}}"
+
 CACHE_DIR="${REPO_ROOT}/.cache"
 mkdir -p "${CACHE_DIR}"
 
-BASE_IMG="${CACHE_DIR}/${BASE_IMAGE_BASENAME}.img"
-ARCHIVE_PREFIX="${CACHE_DIR}/${BASE_IMAGE_BASENAME}.img.7z"
+BASE_IMG="${CACHE_DIR}/${IMAGE_BASENAME}.img"
+ARCHIVE_PREFIX="${CACHE_DIR}/${IMAGE_BASENAME}.img.7z"
 
 if [[ -f "${BASE_IMG}" ]]; then
   echo "[download] Base image already present: ${BASE_IMG}"
@@ -31,7 +34,7 @@ need_cmd 7z
 part=1
 while true; do
   part_file="${ARCHIVE_PREFIX}.$(printf '%03d' "${part}")"
-  url="${DARKOS_DOWNLOAD_BASE}/${BASE_IMAGE_BASENAME}.img.7z.$(printf '%03d' "${part}")"
+  url="${DARKOS_DOWNLOAD_BASE}/${IMAGE_BASENAME}.img.7z.$(printf '%03d' "${part}")"
   if [[ -f "${part_file}" ]]; then
     echo "[download] Skip existing part: ${part_file}"
   else

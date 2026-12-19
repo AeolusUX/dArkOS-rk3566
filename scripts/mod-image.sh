@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Patch one dArkOS RK2023 image copy for X35H or X35S (uboot, boot, rootfs).
+# Patch one dArkOS image copy for X35H, X35S or VORTEX (uboot, boot, rootfs).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -53,8 +53,8 @@ usage() {
   cat <<EOF
 Usage: $(basename "$0") <variant> <input.img> <output.img>
 
-  variant   X35H or X35S (must match MOD_VARIANTS in config.env)
-  input     Upstream dArkOS RK2023 raw image
+  variant   X35H, X35S or VORTEX (must match MOD_VARIANTS in config.env)
+  input     Upstream dArkOS raw image (RK2023; MiniLoong for VORTEX)
   output    Modified image path (should differ from input)
 
 Environment:
@@ -78,6 +78,9 @@ resolve_variant() {
     if [[ "${name}" == "${want}" ]]; then
       VARIANT_NAME="${name}"
       VARIANT_DTB="${dtb}"
+      VARIANT_UPSTREAM="${VARIANT_UPSTREAM_DTB[${name}]-${UPSTREAM_DTB}}"
+      VARIANT_X35_OVERLAY=1
+      [[ "${VARIANT_SKIP_X35_OVERLAY[${name}]:-0}" == "1" ]] && VARIANT_X35_OVERLAY=0
       return 0
     fi
   done
@@ -383,14 +386,18 @@ main() {
   patch_extlinux "${extlinux_conf}"
   verify_extlinux "${extlinux_conf}"
 
-  if [[ -f "${boot_mnt}/${UPSTREAM_DTB}" ]]; then
-    echo "[mod] removing upstream ${UPSTREAM_DTB}"
-    rm -f "${boot_mnt}/${UPSTREAM_DTB}"
+  if [[ -n "${VARIANT_UPSTREAM}" && -f "${boot_mnt}/${VARIANT_UPSTREAM}" ]]; then
+    echo "[mod] removing upstream ${VARIANT_UPSTREAM}"
+    rm -f "${boot_mnt}/${VARIANT_UPSTREAM}"
   fi
 
   install_kernel_modules "${root_mnt}"
-  apply_rootfs_overlay "${root_mnt}"
-  verify_rootfs_overlay "${root_mnt}"
+  if [[ "${VARIANT_X35_OVERLAY}" == "1" ]]; then
+    apply_rootfs_overlay "${root_mnt}"
+    verify_rootfs_overlay "${root_mnt}"
+  else
+    echo "[mod] ${VARIANT_NAME}: keeping the base image rootfs (no X35 overlay)"
+  fi
 
   sync
   umount "${boot_mnt}"
