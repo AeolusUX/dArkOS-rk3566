@@ -1,0 +1,18 @@
+rootfs/usr/bin/emulationstation/emulationstation
+  EmulationStation-fcamod, built by GitHub Actions from
+  AeolusUX/EmulationStation-A4CMod branch 3562-vortex (commit b1985021,
+  run 50524311018). That is lcdyk0517/EmulationStation-fcamod 3562-batocera
+  at 76fb6a16 (the source of llj503's dArkOS4RK3562 20261211 binary) plus a
+  LED_TYPE=gpio JOYSTICK LED menu: White, Orange, Pink and breathing
+  versions, no brightness.
+
+rootfs/usr/local/bin/console_detect
+  Wrapper around llj503's console_detect (moved to console_detect.real) that
+  reports LED_TYPE=gpio on the Vortex.
+
+boot/uInitrd
+  The dArkOS RK2023 initrd, as used with the X35 kernel on X35 cards.
+
+ledctl-vortex-block.sh, rootfs/usr/local/bin/vortex-led-breathe
+  Vortex branch for llj503's ledctl: gpio18 white, gpio134 orange, both
+  pink; breathing by software PWM.

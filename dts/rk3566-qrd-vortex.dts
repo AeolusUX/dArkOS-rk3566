@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * QRD Vortex F5 (sold as "H55"): a Powkiddy X55 clone.
+ * Face buttons use the X35H codes, so A/B and X/Y match the dArkOS-X35
+ * input setup. The panel is mounted 180 degrees from the MiniLoong's;
+ * boot with fbcon=rotate:1.
+ */
+#include "rk3566-powkiddy-x55.dts"
+
+/ {
+	model = "QRD Vortex F5";
+	compatible = "qrd,vortex-f5", "powkiddy,x55", "rockchip,rk3566";
+};
+
+&joypad {
+	sw5 {
+		label = "GPIO BTN-B";
+		linux,code = <BTN_SOUTH>;
+	};
+	sw6 {
+		label = "GPIO BTN-A";
+		linux,code = <BTN_EAST>;
+	};
+	sw7 {
+		label = "GPIO BTN-X";
+		linux,code = <BTN_NORTH>;
+	};
+	sw8 {
+		label = "GPIO BTN-Y";
+		linux,code = <BTN_WEST>;
+	};
+};

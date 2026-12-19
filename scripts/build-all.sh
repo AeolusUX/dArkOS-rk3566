@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build modded images (X35H/X35S from dArkOS RK2023, VORTEX from MiniLoong).
+# Build modded images (X35H, X35S from dArkOS RK2023, VORTEX from llj503 dArkOS4RK3562).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

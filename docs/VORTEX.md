@@ -1,22 +1,39 @@
 # QRD Vortex F5 (H55) — experimental
 
 The QRD Vortex F5, also sold as "H55", is a Powkiddy X55 clone (RK3566) with a
-rotated 720x1280 panel, 1 GB RAM and no built-in Wi-Fi. ROCKNIX boots it with
-the X55 device tree plus `fbcon=rotate:1`.
+720x1280 portrait panel, 1 GB RAM, no built-in Wi-Fi, hall sticks and an FN
+(home) key. Its panel sits the same way as the Anbernic RG52 Mini's: the
+console needs `fbcon=rotate:1`, and graphics are turned 90 degrees.
 
-The `VORTEX` variant is built differently from X35H / X35S:
+The `VORTEX` variant starts from **llj503's dArkOS4RK3562** release
+(`dArkOS3562_20261211`, an RK3562 build for the RG52 Mini and similar) and
+swaps in the RK3566 boot side used by the X35 images. llj503's own rotation
+quirks (rotated SDL2, RetroArch, ES) then work unchanged.
 
 | Part | VORTEX |
 | --- | --- |
-| Base image | dArkOS **MiniLoong** (`dArkOS_MINILOONG_trixie_11182026`): RK3566, 1 GB RAM, rotated panel, ships rotated SDL |
-| U-Boot | `RK3566-Specific_uboot.bin` (the MiniLoong U-Boot doesn't light the Vortex screen) |
-| Kernel / modules | Same `Image` and `modules.tar.gz` as X35H / X35S |
-| DTB | `rk3566-powkiddy-x55.dtb`, built from `rk3566-powkiddy-x55.dts` in the same kernel tree (the X35H / X35S trees include it) |
-| extlinux | `overlay/extlinux/VORTEX.extlinux.conf`: X55 DTB, `fbcon=rotate:1`, serial console |
-| rootfs overlay | Not applied: the X35 audio path and 640x480 emulator profiles are X35-specific |
+| U-Boot | `RK3566-Specific_uboot.bin` at sector 64, as for X35H/X35S |
+| Kernel, modules, Wi-Fi firmware | Same as X35H/X35S (AeolusUX/kernel_5_10_226) |
+| Initrd | `overlay/vortex/boot/uInitrd`, the dArkOS RK2023 initrd used with this kernel on X35 cards |
+| DTB | `rk3566-qrd-vortex.dtb` (from `dts/rk3566-qrd-vortex.dts`), installed **as `rk3562-rg52mini.dtb`**. llj503's `console_detect` picks the device profile from that file name, and the RG52 Mini profile is what the Vortex needs: 720x1280, rotation 90, hotkey on Mode (the FN key). The RK3562 DTBs and their `conf.d` profiles are removed, since they cannot boot this kernel |
+| Boot config | `extlinux.conf` **and** `extlinux/conf.d/rg52mini.conf` (llj503's display script rewrites the first from the second): serial console `ttyS2`, `fsck.mode=skip` (the initrd has no `fsck.btrfs`), `fbcon=rotate:1` kept |
+| Sleep | `/etc/systemd/sleep.conf.d/s2idle.conf`: without it the Vortex does not wake |
+| Stick LEDs | Two plain GPIOs (gpio18 white, gpio134 orange, both pink). A Vortex branch is added to llj503's `ledctl`/`ledctl.sh` (`overlay/vortex/ledctl-vortex-block.sh`), and `vortex-led-breathe` fades them in software for the breathing modes |
+| Home folder | `/home/ark` and `~/.config` are checked to belong to `ark` |
 
-Settings are in `config.env` (`VARIANT_BASE_IMAGE`, `VARIANT_UPSTREAM_DTB`,
-`VARIANT_SKIP_X35_OVERLAY`).
+The X35 rootfs overlay (X35 audio path, 640x480 profiles) is not applied.
+Settings are in `config.env` (`VARIANT_BASE_IMAGE`, `VARIANT_BASE_KIND`,
+`LLJ503_*`).
+
+EmulationStation is replaced with a build from the `3562-vortex` branch of
+AeolusUX/EmulationStation-A4CMod (see `overlay/vortex/SOURCE.txt`): the same
+source as llj503's binary, plus a JOYSTICK LED menu for GPIO LEDs with White,
+Orange, Pink and breathing versions, and no brightness. `console_detect` is
+wrapped to report `LED_TYPE=gpio` on the Vortex so ES shows that menu.
+
+To rebuild the DTB, put `dts/rk3566-qrd-vortex.dts` next to
+`rk3566-powkiddy-x55.dts` in the kernel tree (AeolusUX/kernel_5_10_226) and
+build it like the X35H / X35S trees.
 
 Build only this variant:
 
@@ -26,9 +43,11 @@ or run the **Build and Release** workflow by hand with `variant` set to `VORTEX`
 
 ## Status
 
-The X35H image with the X55 DTB boots on a Vortex. Its boot text was upside
-down with `fbcon=rotate:3` (the MiniLoong value), so this variant uses
-`fbcon=rotate:1`, as ROCKNIX does. EmulationStation on the X35H image is
-sideways because that image has no rotated SDL. Still to confirm on the
-MiniLoong base: menu orientation (its SDL rotates 270), buttons and sticks,
-audio, and sleep.
+Tested by hand on a Vortex, on an llj503 card converted with these same steps:
+
+- Boots from slot 1, no fsck message, EmulationStation upright
+- RetroArch upright (llj503's own build)
+- Sleep and wake
+- Stick LEDs, including breathing, and the trimmed JOYSTICK LED menu
+
+The image built by these scripts has not been booted yet.

@@ -31,6 +31,49 @@ need_cmd() {
 need_cmd curl
 need_cmd 7z
 
+# llj503 dArkOS4RK3562 (VORTEX base): <basename>.img.xz split into 7z volumes,
+# with a sha256 of the .img.xz. Unpacked sparse, and the archives are deleted
+# as soon as they are used, to stay inside the CI runner's disk.
+if [[ "${IMAGE_BASENAME}" == dArkOS3562_* ]]; then
+  need_cmd xz
+  XZ_FILE="${CACHE_DIR}/${IMAGE_BASENAME}.img.xz"
+  XZ_PREFIX="${XZ_FILE}.7z"
+  curl -fL --retry 5 --retry-delay 10 -o "${XZ_FILE}.sha256" \
+    "${LLJ503_DOWNLOAD_BASE}/${IMAGE_BASENAME}.img.xz.sha256"
+  part=1
+  while true; do
+    part_file="${XZ_PREFIX}.$(printf '%03d' "${part}")"
+    url="${LLJ503_DOWNLOAD_BASE}/${IMAGE_BASENAME}.img.xz.7z.$(printf '%03d' "${part}")"
+    if [[ ! -f "${part_file}" ]]; then
+      echo "[download] Fetching ${url}"
+      if ! curl -fL --retry 5 --retry-delay 10 -C - -o "${part_file}" "${url}"; then
+        if [[ "${part}" -eq 1 ]]; then
+          echo "Error: failed to download first archive part" >&2
+          exit 1
+        fi
+        rm -f "${part_file}"
+        break
+      fi
+    fi
+    part=$((part + 1))
+  done
+  echo "[extract] ${XZ_PREFIX}.001 -> ${XZ_FILE}"
+  7z x -y "-o${CACHE_DIR}" "${XZ_PREFIX}.001"
+  rm -f "${XZ_PREFIX}".*
+  echo "[verify] ${XZ_FILE}"
+  want="$(awk '{print $1; exit}' "${XZ_FILE}.sha256")"
+  have="$(sha256sum "${XZ_FILE}" | awk '{print $1}')"
+  [[ -n "${want}" && "${want}" == "${have}" ]] || {
+    echo "Error: sha256 mismatch for ${XZ_FILE} (want ${want}, have ${have})" >&2
+    exit 1
+  }
+  echo "[extract] ${XZ_FILE} -> ${BASE_IMG}"
+  xz -dc "${XZ_FILE}" | dd of="${BASE_IMG}" bs=4M conv=sparse status=none
+  rm -f "${XZ_FILE}"
+  echo "[download] Ready: ${BASE_IMG}"
+  exit 0
+fi
+
 part=1
 while true; do
   part_file="${ARCHIVE_PREFIX}.$(printf '%03d' "${part}")"

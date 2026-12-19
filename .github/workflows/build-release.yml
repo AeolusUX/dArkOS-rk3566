@@ -83,7 +83,7 @@ jobs:
           | --- | --- |
           | X35H (horizontal) | `dArkOS_X35H_*` |
           | X35S (vertical) | `dArkOS_X35S_*` |
-          | QRD Vortex F5 / H55 (X55 clone, experimental, MiniLoong base) | `dArkOS_VORTEX_*` |
+          | QRD Vortex F5 / H55 (X55 clone, experimental, llj503 dArkOS4RK3562 base) | `dArkOS_VORTEX_*` |
           EOF
 
           sed -i "s/\${DARKOS_RELEASE}/${DARKOS_RELEASE}/g" dist/RELEASE_NOTES.md
