@@ -205,15 +205,26 @@ apply_rootfs_overlay() {
   [[ -d "${overlay}" ]] || return 0
 
   echo "[mod] applying rootfs overlay from overlay/rootfs/"
-  cp -a "${overlay}/." "${root_mnt}/"
+  # Do not keep the checkout owner (uid 1001 on GitHub runners): that left
+  # /home/ark and /home/ark/.config owned by 1001, so ark could not write
+  # there (no ~/.ssh, no ~/.config/KILLIT, so the Select+Start exit failed).
+  cp -a --no-preserve=ownership "${overlay}/." "${root_mnt}/"
+  ark_uid="$(awk -F: '$1=="ark"{print $3}' "${root_mnt}/etc/passwd")"
+  ark_gid="$(awk -F: '$1=="ark"{print $4}' "${root_mnt}/etc/passwd")"
+  [[ -n "${ark_uid}" && -n "${ark_gid}" ]] || {
+    echo "Error: no ark user in ${root_mnt}/etc/passwd" >&2
+    exit 1
+  }
+  if [[ -d "${overlay}/home/ark" ]]; then
+    chown "${ark_uid}:${ark_gid}" "${root_mnt}/home/ark"
+    (cd "${overlay}/home/ark" && find . -mindepth 1 -print0) \
+      | (cd "${root_mnt}/home/ark" && xargs -0 -r chown -h "${ark_uid}:${ark_gid}")
+  fi
 
   # Variant-specific device id (overlay ships X35H as placeholder)
   mkdir -p "$(dirname "${device_file}")"
   printf '%s\n' "${VARIANT_NAME}" > "${device_file}"
-  if ark_uid="$(stat -c '%u' "${root_mnt}/home/ark" 2>/dev/null)" \
-    && ark_gid="$(stat -c '%g' "${root_mnt}/home/ark" 2>/dev/null)"; then
-    chown "${ark_uid}:${ark_gid}" "${device_file}" 2>/dev/null || true
-  fi
+  chown "${ark_uid}:${ark_gid}" "${device_file}"
   echo "[mod] set .DEVICE=${VARIANT_NAME}"
 
   # Upstream @reboot spktoggle.sh toggles SPK→HP when path is already SPK.
@@ -236,6 +247,15 @@ verify_rootfs_overlay() {
   local spktoggle="${root_mnt}/usr/local/bin/spktoggle.sh"
   local cron_file="${root_mnt}/var/spool/cron/crontabs/root"
   local device_id
+  local ark_uid path
+
+  ark_uid="$(awk -F: '$1=="ark"{print $3}' "${root_mnt}/etc/passwd")"
+  for path in "${root_mnt}/home/ark" "${root_mnt}/home/ark/.config"; do
+    [[ "$(stat -c %u "${path}")" == "${ark_uid}" ]] || {
+      echo "Error: ${path#${root_mnt}} is not owned by ark (uid ${ark_uid})" >&2
+      exit 1
+    }
+  done
 
   [[ -f "${sleep_conf}" ]] || {
     echo "Error: missing ${sleep_conf}" >&2
