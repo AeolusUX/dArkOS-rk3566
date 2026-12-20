@@ -431,6 +431,24 @@ llj_write_bootlogo() {
   rm -f "${img}"
 }
 
+# Vortex boot splash text (the same edit as BrandingChanger.sh, at build time).
+set_boot_title() {
+  local root_mnt="$1"
+  local theme="${root_mnt}/usr/share/plymouth/themes/text.plymouth"
+  local title="${VORTEX_BOOT_TITLE:-}"
+  [[ -n "${title}" ]] || return 0
+  [[ -f "${theme}" ]] || {
+    echo "[mod] warning: no text.plymouth in the base image, boot title left alone" >&2
+    return 0
+  }
+  echo "[mod] setting the boot title to: ${title}"
+  sed -i "/^title=/c\\title=${title}" "${theme}"
+  grep -qxF "title=${title}" "${theme}" || {
+    echo "Error: could not set the boot title in ${theme#${root_mnt}}" >&2
+    exit 1
+  }
+}
+
 llj_mod_rootfs() {
   local root_mnt="$1"
   local ark_uid ark_gid f line
@@ -588,6 +606,7 @@ main() {
     llj_write_bootlogo "${boot_mnt}" "$(part_path "${disk}" 2)"
     install_kernel_modules "${root_mnt}"
     llj_mod_rootfs "${root_mnt}"
+    set_boot_title "${root_mnt}"
   else
   local extlinux_dir="${boot_mnt}/extlinux"
   local extlinux_conf="${extlinux_dir}/extlinux.conf"
