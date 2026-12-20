@@ -12,11 +12,12 @@ quirks (rotated SDL2, RetroArch, ES) then work unchanged.
 
 | Part | VORTEX |
 | --- | --- |
-| U-Boot | `RK3566-Specific_uboot.bin` at sector 64, as for X35H/X35S |
+| U-Boot | The Vortex's own stock U-Boot (`overlay/vortex/uboot/stock-emuelec-sector64.bin`, sectors 64..24575 of its EmuELEC eMMC) at sector 64. It is the only one found that lights this panel for a boot logo; mainline U-Boot has no DSI driver, and Christian's rk356x-uboot sets the panel up without errors but the panel shows nothing |
 | Kernel, modules, Wi-Fi firmware | Same as X35H/X35S (AeolusUX/kernel_5_10_226) |
 | Initrd | `overlay/vortex/boot/uInitrd`, the dArkOS RK2023 initrd used with this kernel on X35 cards |
 | DTB | `rk3566-qrd-vortex.dtb` (from `dts/rk3566-qrd-vortex.dts`), installed **as `rk3562-rg52mini.dtb`**. llj503's `console_detect` picks the device profile from that file name, and the RG52 Mini profile is what the Vortex needs: 720x1280, rotation 90, hotkey on Mode (the FN key). The RK3562 DTBs and their `conf.d` profiles are removed, since they cannot boot this kernel |
 | Boot config | `extlinux.conf` **and** `extlinux/conf.d/rg52mini.conf` (llj503's display script rewrites the first from the second): serial console `ttyS2`, `fsck.mode=skip` (the initrd has no `fsck.btrfs`), `fbcon=rotate:1` kept |
+| Boot logo | `/boot/logo.bmp`, a normal landscape BMP (24- or 32-bit, up to 1280x720, centred on black). The stock U-Boot only reads the raw `resource` partition, so `vortex-bootlogo` turns the picture for the sideways panel and packs it there with `/boot/uboot-display.dtb` (the stock EmuELEC tree U-Boot drives the panel from). The build fills it, and `vortex-bootlogo.service` refreshes it at boot and power-off when the file changes. The Linux tree drops the `drm-logo` handover memory: with it, the kernel never brings the screen back and ES does not start |
 | Sleep | `/etc/systemd/sleep.conf.d/s2idle.conf`: without it the Vortex does not wake |
 | Stick LEDs | Two plain GPIOs (gpio18 white, gpio134 orange, both pink). A Vortex branch is added to llj503's `ledctl`/`ledctl.sh` (`overlay/vortex/ledctl-vortex-block.sh`), and `vortex-led-breathe` fades them in software for the breathing modes |
 | Home folder | `/home/ark` and `~/.config` are checked to belong to `ark` |
@@ -50,5 +51,6 @@ Tested by hand on a Vortex, on an llj503 card converted with these same steps:
 - Sleep and wake
 - Stick LEDs, including breathing, and the trimmed JOYSTICK LED menu
 - FN key (BTN_MODE on GPIO4_B1)
+- Boot logo with the stock U-Boot, right way up, and changing it by replacing `/boot/logo.bmp`
 
 The image built by these scripts has not been booted yet.

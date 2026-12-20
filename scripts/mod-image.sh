@@ -396,11 +396,39 @@ llj_mod_boot() {
   cp -f "${dtb_path}" "${boot_mnt}/${LLJ503_PROFILE_DTB}"
   printf '%s\n' "${LLJ503_PROFILE_DTB%.dtb}" | sed 's/^rk3562-//' > "${boot_mnt}/.console"
 
+  # The stock U-Boot drives the panel from its own (stock EmuELEC) tree,
+  # which vortex-bootlogo packs into the resource partition with the logo.
+  echo "[mod] installing uboot-display.dtb for the boot logo"
+  cp -f "${LLJ_ASSETS}/boot/uboot-display.dtb" "${boot_mnt}/uboot-display.dtb"
+  [[ -f "${boot_mnt}/logo.bmp" ]] || {
+    echo "Error: base image boot partition has no logo.bmp" >&2
+    exit 1
+  }
+
   # llj503's display-mode rewrites extlinux.conf from conf.d, so patch both.
   for f in extlinux/extlinux.conf "${LLJ503_PROFILE_CONF}"; do
     echo "[mod] patching ${f}"
     llj_patch_boot_conf "${boot_mnt}/${f}"
   done
+}
+
+# Boot logo: the stock U-Boot reads it from the raw resource partition.
+# Fill it now so the first boot shows it too; vortex-bootlogo.service keeps
+# it in step with /boot/logo.bmp afterwards.
+llj_write_bootlogo() {
+  local boot_mnt="$1" resource_dev="$2" img
+  img="$(mktemp)"
+  echo "[mod] writing the boot logo to ${resource_dev}"
+  python3 "${LLJ_ASSETS}/rootfs/usr/local/bin/vortex-bootlogo" \
+    --boot "${boot_mnt}" --dry-run "${img}"
+  [[ -s "${img}" && "$(head -c4 "${img}")" == "RSCE" ]] || {
+    echo "Error: vortex-bootlogo made no resource image" >&2
+    rm -f "${img}"
+    exit 1
+  }
+  dd if=/dev/zero of="${resource_dev}" bs=1M status=none 2>/dev/null || true
+  dd if="${img}" of="${resource_dev}" bs=512 conv=fsync,notrunc status=none
+  rm -f "${img}"
 }
 
 llj_mod_rootfs() {
@@ -453,6 +481,15 @@ llj_mod_rootfs() {
     mv "${cd}" "${cd}.real"
     install -m 0755 "${LLJ_ASSETS}/rootfs/usr/local/bin/console_detect" "${cd}"
   fi
+
+  echo "[mod] installing vortex-bootlogo and its service"
+  install -m 0755 "${LLJ_ASSETS}/rootfs/usr/local/bin/vortex-bootlogo" \
+    "${root_mnt}/usr/local/bin/vortex-bootlogo"
+  install -m 0644 "${LLJ_ASSETS}/rootfs/etc/systemd/system/vortex-bootlogo.service" \
+    "${root_mnt}/etc/systemd/system/vortex-bootlogo.service"
+  mkdir -p "${root_mnt}/etc/systemd/system/multi-user.target.wants"
+  ln -sf /etc/systemd/system/vortex-bootlogo.service \
+    "${root_mnt}/etc/systemd/system/multi-user.target.wants/vortex-bootlogo.service"
 
   # ark must own its home and ~/.config (the uid 1001 problem on X35 images).
   chown "${ark_uid}:${ark_gid}" "${root_mnt}/home/ark" "${root_mnt}/home/ark/.config"
@@ -509,11 +546,17 @@ main() {
   mkdir -p "$(dirname "${output}")"
   cp --reflink=auto "${input}" "${output}" 2>/dev/null || cp "${input}" "${output}"
 
-  if [[ "${SKIP_UBOOT:-0}" != "1" ]]; then
+  if [[ "${SKIP_UBOOT:-0}" == "1" ]]; then
+    echo "[mod] SKIP_UBOOT=1, skipping U-Boot flash"
+  elif [[ "${VARIANT_KIND}" == "llj503" ]]; then
+    # The Vortex's own stock U-Boot (idbloader + uboot partition, sectors
+    # 64..24575 of its eMMC): the only one here that lights its panel.
+    echo "[mod] writing the Vortex stock U-Boot @ sector 64"
+    dd if="${LLJ_ASSETS}/uboot/stock-emuelec-sector64.bin" of="${output}" \
+      bs=512 seek=64 conv=notrunc status=none
+  else
     echo "[mod] flashing U-Boot"
     "${REPO_ROOT}/flash-uboot.sh" --no-backup -p "${BOOT_PART}" "${output}"
-  else
-    echo "[mod] SKIP_UBOOT=1, skipping U-Boot flash"
   fi
 
   local loop_dev disk boot_mnt="" root_mnt=""
@@ -542,6 +585,7 @@ main() {
 
   if [[ "${VARIANT_KIND}" == "llj503" ]]; then
     llj_mod_boot "${boot_mnt}" "${dtb_path}"
+    llj_write_bootlogo "${boot_mnt}" "$(part_path "${disk}" 2)"
     install_kernel_modules "${root_mnt}"
     llj_mod_rootfs "${root_mnt}"
   else

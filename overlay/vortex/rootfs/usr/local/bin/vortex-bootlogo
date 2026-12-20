@@ -1,0 +1,174 @@
+#!/usr/bin/python3
+"""Put /boot/logo.bmp on the Vortex's boot screen.
+
+The Vortex boots with its stock Rockchip U-Boot, which only reads the boot
+logo from the raw "resource" partition. This script rebuilds that partition
+from /boot/logo.bmp whenever the file changes, so changing the logo is just
+replacing the file (it shows from the next boot after this runs).
+
+logo.bmp is a normal landscape picture, as you would see it holding the
+device: an uncompressed 24- or 32-bit BMP, up to 1280x720. It is centred on
+black. The panel is mounted sideways, so the picture is stored transposed
+(rows become columns) as 720x1280, which U-Boot draws as-is.
+
+The resource image also carries /boot/uboot-display.dtb: the stock Vortex
+device tree, which U-Boot needs to drive the panel. Linux does not use it.
+
+Usage: vortex-bootlogo [--force] [--boot DIR] [--dry-run OUT.img]
+
+--boot DIR reads logo.bmp and uboot-display.dtb from DIR (used by the image
+build); --dry-run writes the resource image to OUT.img instead of the card.
+"""
+import hashlib
+import os
+import struct
+import sys
+
+BOOT = "/boot"
+PART = "/dev/disk/by-partlabel/resource"
+PANEL_W, PANEL_H = 720, 1280      # panel pixels as U-Boot sees them
+BLOCK = 512
+PART_BYTES = 8192 * BLOCK         # the resource partition is 4 MiB
+
+
+def log(msg):
+    print("vortex-bootlogo: " + msg, flush=True)
+
+
+def read_bmp(data):
+    """Return (width, height, rows) with rows top-down as lists of BGR bytes."""
+    if data[:2] != b"BM":
+        raise ValueError("not a BMP file")
+    off = struct.unpack_from("<I", data, 10)[0]
+    w, h = struct.unpack_from("<ii", data, 18)
+    planes, bpp, comp = struct.unpack_from("<HHI", data, 26)
+    if bpp not in (24, 32) or comp not in (0, 3):
+        raise ValueError("need an uncompressed 24- or 32-bit BMP (got %d-bit, compression %d)" % (bpp, comp))
+    top_down = h < 0
+    h = abs(h)
+    step = bpp // 8
+    stride = (w * step + 3) & ~3
+    rows = []
+    for y in range(h):
+        src = y if top_down else h - 1 - y
+        start = off + src * stride
+        line = data[start:start + w * step]
+        if step == 4:
+            line = b"".join(line[i:i + 3] for i in range(0, len(line), 4))
+        rows.append(line)
+    return w, h, rows
+
+
+def panel_bmp(w, h, rows):
+    """Centre the picture on a landscape 1280x720 canvas and transpose it."""
+    land_w, land_h = PANEL_H, PANEL_W           # 1280 x 720 as the user sees it
+    if w > land_w or h > land_h:
+        raise ValueError("picture is %dx%d, the largest that fits is %dx%d" % (w, h, land_w, land_h))
+    x0 = (land_w - w) // 2
+    y0 = (land_h - h) // 2
+    black = b"\0\0\0"
+    # panel pixel (px, py) shows landscape pixel (x=py, y=px)
+    out_rows = []
+    for px_row in range(PANEL_H):               # panel row = landscape column
+        lx = px_row - x0
+        if lx < 0 or lx >= w:
+            out_rows.append(black * PANEL_W)
+            continue
+        line = bytearray(black * PANEL_W)
+        for ly in range(h):
+            px = ly + y0
+            line[px * 3:px * 3 + 3] = rows[ly][lx * 3:lx * 3 + 3]
+        out_rows.append(bytes(line))
+    stride = PANEL_W * 3                        # 2160, already 4-aligned
+    pixels = b"".join(reversed(out_rows))       # BMP rows go bottom-up
+    header = struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54)
+    info = struct.pack("<IiiHHIIiiII", 40, PANEL_W, PANEL_H, 1, 24, 0,
+                       len(pixels), 2835, 2835, 0, 0)
+    assert stride * PANEL_H == len(pixels)
+    return header + info + pixels
+
+
+def resource_image(files):
+    """Pack (name, bytes) pairs the way Rockchip's resource_tool does."""
+    n = len(files)
+    head = struct.pack("<4sHHBBBxI", b"RSCE", 0, 0, 1, 1, 1, n)
+    out = bytearray(head.ljust(BLOCK, b"\0"))
+    offset = 1 + n                              # header block, then one block per entry
+    entries, blobs = [], []
+    for name, data in files:
+        entry = struct.pack("<4s220s32sIII", b"ENTR", name.encode(),
+                            hashlib.sha1(data).digest(), 20, offset, len(data))
+        entries.append(entry.ljust(BLOCK, b"\0"))
+        blobs.append(data + b"\0" * (-len(data) % BLOCK))
+        offset += len(blobs[-1]) // BLOCK
+    for e in entries:
+        out += e
+    for b in blobs:
+        out += b
+    return bytes(out)
+
+
+def main(argv):
+    force = "--force" in argv
+    dry = None
+    if "--dry-run" in argv:
+        dry = argv[argv.index("--dry-run") + 1]
+    boot = BOOT
+    if "--boot" in argv:
+        boot = argv[argv.index("--boot") + 1]
+    LOGO = os.path.join(boot, "logo.bmp")
+    DISPLAY_DTB = os.path.join(boot, "uboot-display.dtb")
+    STAMP = os.path.join(boot, ".bootlogo.sha256")
+
+    for path in (LOGO, DISPLAY_DTB):
+        if not os.path.isfile(path):
+            log("%s is missing, leaving the boot logo alone" % path)
+            return 0
+    with open(LOGO, "rb") as f:
+        logo = f.read()
+    with open(DISPLAY_DTB, "rb") as f:
+        dtb = f.read()
+
+    stamp = hashlib.sha256(logo + dtb).hexdigest()
+    if not force and not dry:
+        try:
+            with open(STAMP) as f:
+                if f.read().strip() == stamp:
+                    return 0
+        except OSError:
+            pass
+
+    try:
+        bmp = panel_bmp(*read_bmp(logo))
+    except ValueError as e:
+        log("%s: %s" % (LOGO, e))
+        return 1
+    image = resource_image([("rk-kernel.dtb", dtb), ("logo.bmp", bmp)])
+    if len(image) > PART_BYTES:
+        log("resource image is %d bytes, more than the %d-byte partition" % (len(image), PART_BYTES))
+        return 1
+
+    if dry:
+        with open(dry, "wb") as f:
+            f.write(image)
+        log("wrote %s (%d bytes)" % (dry, len(image)))
+        return 0
+
+    if not os.path.exists(PART):
+        log("no %s partition on this card" % PART)
+        return 1
+    with open(PART, "r+b") as f:
+        f.write(image)
+        f.flush()
+        os.fsync(f.fileno())
+    tmp = STAMP + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(stamp + "\n")
+    os.replace(tmp, STAMP)
+    os.sync()
+    log("boot logo updated from %s" % LOGO)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -58,3 +58,16 @@
 		<4 RK_PB0 RK_FUNC_GPIO &pcfg_pull_up>,
 		<4 RK_PB1 RK_FUNC_GPIO &pcfg_pull_up>;
 };
+
+/*
+ * The stock U-Boot shows the boot logo and would hand its frame buffer to
+ * Linux through these. This kernel cannot take that handover (the screen
+ * stays black and ES never starts), so Linux starts the display afresh.
+ */
+&display_subsystem {
+	/delete-property/ memory-region;
+	/delete-property/ memory-region-names;
+};
+
+/delete-node/ &drm_logo;
+/delete-node/ &drm_cubic_lut;
