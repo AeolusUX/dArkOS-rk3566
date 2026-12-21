@@ -13,10 +13,13 @@ release="$(sed -n 's/^Kernel release: //p' "${KERNEL_BUILD_INFO}" | tr -d '\r')"
 for variant in X35H X35S; do
   resolve_variant "${variant}"
   stage="${check_root}/${variant}"
-  mkdir -p "${stage}/usr/lib" "${stage}/home/ark" "${stage}/var/spool/cron/crontabs"
+  mkdir -p "${stage}/etc" "${stage}/usr/lib" "${stage}/home/ark" "${stage}/var/spool/cron/crontabs"
   # Match Debian trixie's merged /usr layout, including its /lib symlink.
   ln -s usr/lib "${stage}/lib"
   printf '@reboot spktoggle.sh\n' > "${stage}/var/spool/cron/crontabs/root"
+  # The overlay step looks up ark here; use our own ids so chown works
+  # without root.
+  printf 'ark:x:%s:%s::/home/ark:/bin/bash\n' "$(id -u)" "$(id -g)" > "${stage}/etc/passwd"
   install_kernel_modules "${stage}"
   apply_rootfs_overlay "${stage}"
   verify_rootfs_overlay "${stage}"
