@@ -4,7 +4,7 @@
 
 Workflow: `.github/workflows/build-release.yml`
 
-It builds both variants with `scripts/build-all.sh`, writes release notes, and uploads the split `.7z` volumes.
+It builds every variant with `scripts/build-all.sh`, writes release notes, and uploads the split `.7z` volumes.
 
 ### Triggers
 
@@ -17,7 +17,7 @@ It builds both variants with `scripts/build-all.sh`, writes release notes, and u
 
    Tags containing `-rc` or `-beta` are published as pre-releases.
 
-2. **Run manually:** Actions → Build and Release → Run workflow. This builds artifacts only, without a release.
+2. **Run manually:** Actions → Build and Release → Run workflow. This builds artifacts only, without a release. Set `variant` to `X35H`, `X35S` or `VORTEX` to build just that one.
 
 ### Artifacts from manual builds
 
@@ -29,6 +29,7 @@ After downloading the artifact ZIP and extracting it, you will see the `.7z.001`
 | --- | --- |
 | `darkos-x35h-7z` | All X35H split volumes |
 | `darkos-x35s-7z` | All X35S split volumes |
+| `darkos-vortex-7z` | All VORTEX split volumes |
 | `release-notes` | Release notes |
 
 Artifacts are kept for **one day**. Tagged GitHub Release assets are permanent.
@@ -39,10 +40,11 @@ If you want each split volume **listed individually** for download, create a Git
 
 | Variable | Default value | Description |
 | --- | --- | --- |
-| `DARKOS_RELEASE` | `v11172026` | Set in `config.env`; used for downloads and release notes |
+| `DARKOS_RELEASE` | `v11172026` | RK2023 base for the X35H / X35S. Set in `config.env`; used for downloads and release notes |
+| `LLJ503_RELEASE` | `20261211` | llj503 dArkOS4RK3562 base for the Vortex. Set in `config.env` |
 
 ## Check X35 kernel assets
 
 Workflow: `.github/workflows/check-kernel-assets.yml`
 
-Runs `scripts/verify-kernel-assets.sh` on pushes to `main` that touch the kernel, DTBs, modules, firmware, overlays, scripts or `config.env`, and can be run manually. It checks that the kernel assets install correctly for both variants.
+Runs `scripts/verify-kernel-assets.sh` on pushes to `main` that touch the kernel, DTBs, modules, firmware, overlays, scripts or `config.env`, and can be run manually. It checks that the kernel assets install correctly for the X35H and X35S.

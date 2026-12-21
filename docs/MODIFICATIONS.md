@@ -1,5 +1,7 @@
 # Changes from the dArkOS RK2023 image
 
+This page covers the X35H and X35S. The Vortex starts from a different image, llj503's dArkOS4RK3562; see [VORTEX.md](VORTEX.md).
+
 The build starts from the official dArkOS RK2023 image and changes the files below. Everything else is stock dArkOS.
 
 The X35H and X35S have identical hardware and differ only in screen orientation, so the build produces two separate images.
