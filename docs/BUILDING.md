@@ -14,13 +14,13 @@ sudo apt-get install -y p7zip-full curl gdisk dosfstools btrfs-progs kmod
 sudo bash scripts/build-all.sh
 ```
 
-The script downloads each variant's base image (see `config.env`): the dArkOS RK2023 image for the X35H and X35S, and llj503's dArkOS4RK3562 for the Vortex. It then verifies the kernel asset checksums, applies the changes in [MODIFICATIONS.md](MODIFICATIONS.md) (X35) or [VORTEX.md](VORTEX.md), and compresses the result.
+The script downloads each variant's base image (see `config.env`): the dArkOS RK2023 image for the X35H and X35S, and llj503's dArkOS4RK3562 for the Vortex F5. It then verifies the kernel asset checksums, applies the changes in [MODIFICATIONS.md](MODIFICATIONS.md) (X35) or [MODIFICATIONS-VORTEX-F5.md](MODIFICATIONS-VORTEX-F5.md), and compresses the result.
 
 Output is placed in `dist/` (approximately 3 volumes per variant, each volume < 2 GiB so they can be uploaded to GitHub Releases):
 
 - `dArkOS_X35H_trixie_11192026.img.7z.001` … `.002` …
 - `dArkOS_X35S_trixie_11192026.img.7z.001` … `.002` …
-- `dArkOS_VORTEX_trixie_11192026.img.7z.001` … `.002` … (the date in the name is the RK2023 base's, not the Vortex base's)
+- `dArkOS_VORTEX_trixie_11192026.img.7z.001` … `.002` … (the date in the name is the RK2023 base's, not the Vortex F5 base's)
 
 After compression the raw `.img` is deleted. Only the `.7z.*` split volumes are published.
 
@@ -34,7 +34,7 @@ sudo bash scripts/build-all.sh -o DIR           # output directory (default: ./d
 
 ## Manual U-Boot flashing (optional)
 
-This is for X35 cards only. The Vortex uses its own U-Boot, so don't run it on a Vortex card.
+This is for X35 cards only. The Vortex F5 uses its own U-Boot, so don't run it on a Vortex F5 card.
 
 If you already have a dArkOS RK2023 image or SD card, you can flash U-Boot separately:
 

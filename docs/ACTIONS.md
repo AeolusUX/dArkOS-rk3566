@@ -41,7 +41,7 @@ If you want each split volume **listed individually** for download, create a Git
 | Variable | Default value | Description |
 | --- | --- | --- |
 | `DARKOS_RELEASE` | `v11172026` | RK2023 base for the X35H / X35S. Set in `config.env`; used for downloads and release notes |
-| `LLJ503_RELEASE` | `20261211` | llj503 dArkOS4RK3562 base for the Vortex. Set in `config.env` |
+| `LLJ503_RELEASE` | `20261211` | llj503 dArkOS4RK3562 base for the Vortex F5. Set in `config.env` |
 
 ## Check X35 kernel assets
 

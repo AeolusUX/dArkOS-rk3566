@@ -1,6 +1,6 @@
 # Changes from the dArkOS RK2023 image
 
-This page covers the X35H and X35S. The Vortex starts from a different image, llj503's dArkOS4RK3562; see [VORTEX.md](VORTEX.md).
+This page covers the X35H and X35S. The Vortex F5 starts from a different image, llj503's dArkOS4RK3562; see [MODIFICATIONS-VORTEX-F5.md](MODIFICATIONS-VORTEX-F5.md).
 
 The build starts from the official dArkOS RK2023 image and changes the files below. Everything else is stock dArkOS.
 

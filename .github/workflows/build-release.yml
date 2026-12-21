@@ -66,10 +66,10 @@ jobs:
 
           X35H / X35S: RK2023 base image by christianhaitian. [dArkOS ${DARKOS_RELEASE}](https://github.com/christianhaitian/dArkOS/releases/tag/${DARKOS_RELEASE})
 
-          Vortex: base image by llj503, not the RK2023 one. [dArkOS4RK3562 ${LLJ503_RELEASE}](https://github.com/llj503/dArkOS4RK3562/releases/tag/${LLJ503_RELEASE})
+          Vortex F5: base image by llj503, not the RK2023 one. [dArkOS4RK3562 ${LLJ503_RELEASE}](https://github.com/llj503/dArkOS4RK3562/releases/tag/${LLJ503_RELEASE})
 
           ### Changes
-          - U-Boot: `RK3566-Specific_uboot.bin` on the X35H / X35S, the device's own stock U-Boot on the Vortex
+          - U-Boot: `RK3566-Specific_uboot.bin` on the X35H / X35S, the device's own stock U-Boot on the Vortex F5
           - Custom kernel (`Image`)
           - Device tree for each device
           - Matching USB Wi-Fi modules for RTL8188EU/ETV, RTL8192CU, RTL8812AU, and RTL8821CU

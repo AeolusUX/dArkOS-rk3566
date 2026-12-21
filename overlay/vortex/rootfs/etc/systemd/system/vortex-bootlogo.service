@@ -1,5 +1,5 @@
 [Unit]
-Description=Copy /boot/logo.bmp to the Vortex boot screen
+Description=Copy /boot/logo.bmp to the Vortex F5 boot screen
 RequiresMountsFor=/boot
 After=local-fs.target
 

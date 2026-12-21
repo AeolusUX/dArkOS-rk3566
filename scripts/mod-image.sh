@@ -345,7 +345,7 @@ install_rotated_sdl() {
 }
 
 # ---- VORTEX on llj503's dArkOS4RK3562 (VARIANT_BASE_KIND=llj503) ----------
-# Everything here was tried by hand on a Vortex first (docs/VORTEX.md).
+# Everything here was tried by hand on a Vortex F5 first (docs/MODIFICATIONS-VORTEX-F5.md).
 LLJ_ASSETS="${REPO_ROOT}/overlay/vortex"
 
 llj_patch_boot_conf() {
@@ -385,7 +385,7 @@ llj_mod_boot() {
   cp -f "${REPO_ROOT}/${KERNEL_IMAGE}" "${boot_mnt}/Image"
   cp -f "${LLJ_ASSETS}/boot/uInitrd" "${boot_mnt}/uInitrd"
 
-  # Only the Vortex tree stays: the RK3562 trees would not boot this kernel,
+  # Only the Vortex F5 tree stays: the RK3562 trees would not boot this kernel,
   # so picking one in dtbselector would leave the card unbootable.
   echo "[mod] removing RK3562 device trees and their boot profiles"
   find "${boot_mnt}" -maxdepth 1 -name 'rk3562-*.dtb' -delete
@@ -431,7 +431,7 @@ llj_write_bootlogo() {
   rm -f "${img}"
 }
 
-# Vortex boot splash text (the same edit as BrandingChanger.sh, at build time).
+# Vortex F5 boot splash text (the same edit as BrandingChanger.sh, at build time).
 set_boot_title() {
   local root_mnt="$1"
   local theme="${root_mnt}/usr/share/plymouth/themes/text.plymouth"
@@ -466,7 +466,7 @@ llj_mod_rootfs() {
     "${root_mnt}/etc/systemd/sleep.conf.d/s2idle.conf"
 
   # Stick LEDs: two plain GPIOs instead of llj503's UART LED controller.
-  echo "[mod] adding the Vortex GPIO LED branch to ledctl"
+  echo "[mod] adding the Vortex F5 GPIO LED branch to ledctl"
   install -m 0755 "${LLJ_ASSETS}/rootfs/usr/local/bin/vortex-led-breathe" \
     "${root_mnt}/usr/local/bin/vortex-led-breathe"
   for f in "${root_mnt}/usr/local/bin/ledctl" "${root_mnt}/usr/local/bin/ledctl.sh"; do
@@ -474,7 +474,7 @@ llj_mod_rootfs() {
     grep -q 'QRD Vortex F5: stick LEDs' "${f}" && continue
     line="$(grep -n -m1 -E '^(# =+ 控制方式检测|LED_DEV=)' "${f}" | cut -d: -f1)"
     [[ -n "${line}" ]] || {
-      echo "Error: no place to add the Vortex LED branch in ${f#${root_mnt}}" >&2
+      echo "Error: no place to add the Vortex F5 LED branch in ${f#${root_mnt}}" >&2
       exit 1
     }
     sed -i "$((line - 1))r ${LLJ_ASSETS}/ledctl-vortex-block.sh" "${f}"
@@ -486,14 +486,14 @@ llj_mod_rootfs() {
   [[ -f "${root_mnt}/usr/local/bin/ledctl" ]] || echo "[mod] warning: base image has no ledctl" >&2
 
   # EmulationStation with a GPIO LED menu (White/Orange/Pink, no brightness),
-  # and console_detect reporting LED_TYPE=gpio on the Vortex so ES shows it.
+  # and console_detect reporting LED_TYPE=gpio on the Vortex F5 so ES shows it.
   local es="${root_mnt}/usr/bin/emulationstation/emulationstation"
   local cd="${root_mnt}/usr/local/bin/console_detect"
   [[ -f "${es}" && -f "${cd}" ]] || {
     echo "Error: base image has no EmulationStation or console_detect" >&2
     exit 1
   }
-  echo "[mod] installing EmulationStation with the Vortex LED menu"
+  echo "[mod] installing EmulationStation with the Vortex F5 LED menu"
   install -m 0755 "${LLJ_ASSETS}/rootfs/usr/bin/emulationstation/emulationstation" "${es}"
   if ! grep -q 'QRD Vortex F5' "${cd}"; then
     mv "${cd}" "${cd}.real"
@@ -567,9 +567,9 @@ main() {
   if [[ "${SKIP_UBOOT:-0}" == "1" ]]; then
     echo "[mod] SKIP_UBOOT=1, skipping U-Boot flash"
   elif [[ "${VARIANT_KIND}" == "llj503" ]]; then
-    # The Vortex's own stock U-Boot (idbloader + uboot partition, sectors
+    # The Vortex F5's own stock U-Boot (idbloader + uboot partition, sectors
     # 64..24575 of its eMMC): the only one here that lights its panel.
-    echo "[mod] writing the Vortex stock U-Boot @ sector 64"
+    echo "[mod] writing the Vortex F5 stock U-Boot @ sector 64"
     dd if="${LLJ_ASSETS}/uboot/stock-emuelec-sector64.bin" of="${output}" \
       bs=512 seek=64 conv=notrunc status=none
   else

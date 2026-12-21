@@ -7,7 +7,7 @@
  *
  * FN (BTN_MODE) is on GPIO4_B1 with the SoC pull-up, as in the stock
  * EmuELEC tree (rk3566-evb2-lp4x-v10-linux.dtb on the eMMC). The X55's
- * GPIO3_B7 has no pull-up and is not the FN key on the Vortex.
+ * GPIO3_B7 has no pull-up and is not the FN key on the Vortex F5.
  */
 #include "rk3566-powkiddy-x55.dts"
 

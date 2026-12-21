@@ -1,7 +1,7 @@
 # ============ QRD Vortex F5: stick LEDs on two plain GPIOs ============
 # gpio18 (GPIO0_C2) = white, gpio134 (GPIO4_A6) = orange, both = pink.
 # The ES menu still offers the MCU colors, so they map onto the three the
-# Vortex has: red/yellow -> orange, blue/magenta -> pink, the rest -> white.
+# Vortex F5 has: red/yellow -> orange, blue/magenta -> pink, the rest -> white.
 if grep -qa "Vortex" /proc/device-tree/model 2>/dev/null; then
 	CFG=/home/ark/.config/led.cfg
 	ENABLED=0; MODE=3; BRI=5; LEDCOUNT=12

@@ -8,17 +8,17 @@ rootfs/usr/bin/emulationstation/emulationstation
 
 rootfs/usr/local/bin/console_detect
   Wrapper around llj503's console_detect (moved to console_detect.real) that
-  reports LED_TYPE=gpio on the Vortex.
+  reports LED_TYPE=gpio on the Vortex F5.
 
 boot/uInitrd
   The dArkOS RK2023 initrd, as used with the X35 kernel on X35 cards.
 
 ledctl-vortex-block.sh, rootfs/usr/local/bin/vortex-led-breathe
-  Vortex branch for llj503's ledctl: gpio18 white, gpio134 orange, both
+  Vortex F5 branch for llj503's ledctl: gpio18 white, gpio134 orange, both
   pink; breathing by software PWM.
 
 uboot/stock-emuelec-sector64.bin
-  Sectors 64..24575 (idbloader and uboot partition) of the Vortex's stock
+  Sectors 64..24575 (idbloader and uboot partition) of the Vortex F5's stock
   EmuELEC eMMC: Rockchip U-Boot 2017.09. Shows the boot logo from the
   resource partition.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/python3
-"""Put /boot/logo.bmp on the Vortex's boot screen.
+"""Put /boot/logo.bmp on the Vortex F5's boot screen.
 
-The Vortex boots with its stock Rockchip U-Boot, which only reads the boot
+The Vortex F5 boots with its stock Rockchip U-Boot, which only reads the boot
 logo from the raw "resource" partition. This script rebuilds that partition
 from /boot/logo.bmp whenever the file changes, so changing the logo is just
 replacing the file (it shows from the next boot after this runs).
@@ -11,7 +11,7 @@ device: an uncompressed 24- or 32-bit BMP, up to 1280x720. It is centred on
 black. The panel is mounted sideways, so the picture is stored transposed
 (rows become columns) as 720x1280, which U-Boot draws as-is.
 
-The resource image also carries /boot/uboot-display.dtb: the stock Vortex
+The resource image also carries /boot/uboot-display.dtb: the stock Vortex F5
 device tree, which U-Boot needs to drive the panel. Linux does not use it.
 
 Usage: vortex-bootlogo [--force] [--boot DIR] [--dry-run OUT.img]
