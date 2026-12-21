@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build modded X35H/X35S images from upstream dArkOS RK2023 release.
+# Build modded images (X35H, X35S from dArkOS RK2023, VORTEX from llj503 dArkOS4RK3562).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,7 +9,6 @@ source "${REPO_ROOT}/config.env"
 
 OUTPUT_DIR="${REPO_ROOT}/dist"
 CACHE_DIR="${REPO_ROOT}/.cache"
-BASE_IMG="${CACHE_DIR}/${BASE_IMAGE_BASENAME}.img"
 
 usage() {
   cat <<EOF
@@ -19,7 +18,7 @@ Build modded images for all variants listed in config.env.
 
 Options:
   -o, --output-dir DIR   Output directory (default: ./dist)
-  --variant NAME         Build only one variant (X35H or X35S)
+  --variant NAME         Build only one variant (X35H, X35S or VORTEX)
   --skip-compress        Keep raw .img only, skip 7z split
   -h, --help             Show help
 
@@ -106,26 +105,27 @@ main() {
     exit 1
   }
 
-  "${SCRIPT_DIR}/download-base.sh"
-
-  [[ -f "${BASE_IMG}" ]] || {
-    echo "Error: base image missing after download" >&2
-    exit 1
-  }
-
   mkdir -p "${OUTPUT_DIR}"
 
-  local entry name dtb out_img archive_base
+  local entry name dtb out_img archive_base base_name base_img
   for entry in "${MOD_VARIANTS[@]}"; do
     IFS=':' read -r name dtb <<< "${entry}"
     if [[ -n "${only_variant}" && "${name}" != "${only_variant^^}" ]]; then
       continue
     fi
 
+    base_name="${VARIANT_BASE_IMAGE[${name}]:-${BASE_IMAGE_BASENAME}}"
+    base_img="${CACHE_DIR}/${base_name}.img"
+    "${SCRIPT_DIR}/download-base.sh" "${base_name}"
+    [[ -f "${base_img}" ]] || {
+      echo "Error: base image missing after download: ${base_img}" >&2
+      exit 1
+    }
+
     out_img="${OUTPUT_DIR}/${MOD_PREFIX}${name}_${MOD_SUFFIX}.img"
     archive_base="${MOD_PREFIX}${name}_${MOD_SUFFIX}.img"
 
-    "${SCRIPT_DIR}/mod-image.sh" "${name}" "${BASE_IMG}" "${out_img}"
+    "${SCRIPT_DIR}/mod-image.sh" "${name}" "${base_img}" "${out_img}"
 
     if [[ "${skip_compress}" -eq 0 ]]; then
       compress_image "${out_img}" "${archive_base}" "${OUTPUT_DIR}"

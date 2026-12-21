@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+# QRD Vortex F5 stick LEDs: software "breathing" on plain GPIOs.
+# Usage: vortex-led-breathe <gpio> [<gpio>...]   (runs until killed)
+import os, sys, time, math, signal
+pins = sys.argv[1:] or ["134"]
+fds = [os.open(f"/sys/class/gpio/gpio{p}/value", os.O_WRONLY) for p in pins]
+def put(v):
+    for fd in fds:
+        os.write(fd, v)
+def stop(*_):
+    put(b"0"); sys.exit(0)
+signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
+period, cycle = 0.01, 3.0
+while True:
+    duty = ((1 - math.cos(2 * math.pi * (time.monotonic() % cycle) / cycle)) / 2) ** 2.2
+    on = period * duty
+    if on > 0.0005:
+        put(b"1"); time.sleep(on)
+    if period - on > 0.0005:
+        put(b"0"); time.sleep(period - on)

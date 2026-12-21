@@ -1,0 +1,32 @@
+rootfs/usr/bin/emulationstation/emulationstation
+  EmulationStation-fcamod, built by GitHub Actions from
+  AeolusUX/EmulationStation-A4CMod branch 3562-vortex (commit b1985021,
+  run 50524311018). That is lcdyk0517/EmulationStation-fcamod 3562-batocera
+  at 76fb6a16 (the source of llj503's dArkOS4RK3562 20261211 binary) plus a
+  LED_TYPE=gpio JOYSTICK LED menu: White, Orange, Pink and breathing
+  versions, no brightness.
+
+rootfs/usr/local/bin/console_detect
+  Wrapper around llj503's console_detect (moved to console_detect.real) that
+  reports LED_TYPE=gpio on the Vortex.
+
+boot/uInitrd
+  The dArkOS RK2023 initrd, as used with the X35 kernel on X35 cards.
+
+ledctl-vortex-block.sh, rootfs/usr/local/bin/vortex-led-breathe
+  Vortex branch for llj503's ledctl: gpio18 white, gpio134 orange, both
+  pink; breathing by software PWM.
+
+uboot/stock-emuelec-sector64.bin
+  Sectors 64..24575 (idbloader and uboot partition) of the Vortex's stock
+  EmuELEC eMMC: Rockchip U-Boot 2017.09. Shows the boot logo from the
+  resource partition.
+
+boot/uboot-display.dtb
+  rk3566-evb2-lp4x-v10-linux.dtb from the stock EmuELEC boot partition.
+  Packed into the resource partition as rk-kernel.dtb so the stock U-Boot
+  can drive the panel. Linux does not use it.
+
+rootfs/usr/local/bin/vortex-bootlogo, rootfs/etc/systemd/system/vortex-bootlogo.service
+  Rebuild the resource partition from /boot/logo.bmp (turned for the
+  sideways panel) at boot and power-off when the logo changes.

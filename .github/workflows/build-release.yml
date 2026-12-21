@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      variant:
+        description: "Build one variant only (X35H, X35S or VORTEX); empty builds all"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -42,7 +47,14 @@ jobs:
           find . -type f -name "*.sh" -exec chmod +x {} +
 
       - name: Build modded images
-        run: sudo bash scripts/build-all.sh
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: |
+          if [[ -n "${VARIANT}" ]]; then
+            sudo bash scripts/build-all.sh --variant "${VARIANT}"
+          else
+            sudo bash scripts/build-all.sh
+          fi
 
       - name: Write release notes
         run: |
@@ -71,6 +83,7 @@ jobs:
           | --- | --- |
           | X35H (horizontal) | `dArkOS_X35H_*` |
           | X35S (vertical) | `dArkOS_X35S_*` |
+          | QRD Vortex F5 / H55 (X55 clone, experimental, llj503 dArkOS4RK3562 base) | `dArkOS_VORTEX_*` |
           EOF
 
           sed -i "s/\${DARKOS_RELEASE}/${DARKOS_RELEASE}/g" dist/RELEASE_NOTES.md
@@ -89,6 +102,7 @@ jobs:
           fi
 
       - name: Upload X35H artifact
+        if: inputs.variant == '' || inputs.variant == 'X35H'
         uses: actions/upload-artifact@v4
         with:
           name: darkos-x35h-7z
@@ -97,10 +111,20 @@ jobs:
           retention-days: 1
 
       - name: Upload X35S artifact
+        if: inputs.variant == '' || inputs.variant == 'X35S'
         uses: actions/upload-artifact@v4
         with:
           name: darkos-x35s-7z
           path: dist/*X35S*.7z.*
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload VORTEX artifact
+        if: inputs.variant == '' || inputs.variant == 'VORTEX'
+        uses: actions/upload-artifact@v4
+        with:
+          name: darkos-vortex-7z
+          path: dist/*VORTEX*.7z.*
           if-no-files-found: error
           retention-days: 1
 

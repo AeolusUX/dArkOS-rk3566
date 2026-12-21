@@ -1,0 +1,15 @@
+[Unit]
+Description=Copy /boot/logo.bmp to the Vortex boot screen
+RequiresMountsFor=/boot
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# At boot, and again at power off so a logo replaced while running
+# already shows on the next boot.
+ExecStart=/usr/local/bin/vortex-bootlogo
+ExecStop=/usr/local/bin/vortex-bootlogo
+
+[Install]
+WantedBy=multi-user.target

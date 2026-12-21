@@ -26,6 +26,7 @@ The RK2023 image doesn't boot on the X35. This project rebuilds it with an X35-s
 - [What's changed from RK2023](docs/MODIFICATIONS.md): every file the build replaces or adds, and why
 - [Building](docs/BUILDING.md): build the images locally, flash U-Boot by hand, update the kernel or the dArkOS base
 - [GitHub Actions](docs/ACTIONS.md): how the CI builds, artifacts and releases work
+- [QRD Vortex F5 (H55)](docs/VORTEX.md): experimental `VORTEX` variant for this X55 clone
 
 ## Credits and disclaimer
 

@@ -1,0 +1,8 @@
+#!/bin/sh
+# QRD Vortex F5: its stick LEDs are plain GPIOs, so report LED_TYPE=gpio
+# (EmulationStation then shows the White/Orange/Pink LED menu).
+if grep -qa Vortex /proc/device-tree/model 2>/dev/null; then
+  /usr/local/bin/console_detect.real "$@" | sed "s/^LED_TYPE=.*/LED_TYPE=gpio/"
+else
+  exec /usr/local/bin/console_detect.real "$@"
+fi
